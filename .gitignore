@@ -1,0 +1,31 @@
+# IDEs
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+venv/
+env/
+.pytest_cache/
+
+# STAR-CCM+
+*.sim
+*.sim~
+*.sim.old
+*.trk
+
+# Output Data / Models
+# Only track the raw training sets or specific CSVs if needed, 
+# ignore huge generated files
+data/gpr_models/*.joblib
+data/pareto_outputs/*.csv
+data/multispeed_outputs/
+figures/loocv/*.png
+figures/residuals/*.png
+figures/uncertainty/*.png
+figures/pareto/*.png
+figures/multispeed_knee/*.png

@@ -1,0 +1,147 @@
+﻿LANGKAH-LANGKAH SIMULASI CFD GOKART
+DI STAR-CCM+
+(Mengacu Standar Domain & Setup Ahmed Body)
+Tugas Akhir: Optimasi Aerodinamika Gokart Berbasis CFD dan Surrogate Modeling (GPR/Kriging)
+
+Nama: ........................................
+NIM: ..........................................
+Program Studi: Teknik Mesin
+Tanggal: .......................................
+
+
+1. Tujuan, Ruang Lingkup, dan Prinsip Konsistensi
+Dokumen ini menjelaskan prosedur lengkap untuk menjalankan simulasi aerodinamika gokart pertama (baseline) menggunakan STAR-CCM+, dengan konfigurasi domain dan pendekatan setup yang konsisten dengan standar studi Ahmed Body (domain 8L x 2L x 2L, posisi model 2L dari inlet). Simulasi dilakukan tanpa symmetry sehingga domain menggunakan lebar penuh.
+Tujuan baseline ini adalah menghasilkan nilai koefisien gaya (Cd, Cl, dan bila perlu Cm) yang stabil dan dapat menjadi acuan untuk simulasi variasi desain pada tahap optimasi dan pembangunan surrogate model.
+Catatan: Setelah baseline disepakati, usahakan tidak mengubah model fisika, definisi koefisien, dan aturan mesh utama agar seluruh dataset konsisten.
+2. Data Masukan dan Parameter Utama
+Data yang digunakan pada dokumen ini:
+Software: STAR-CCM+
+Panjang gokart (L): 1762,25 mm
+Lebar gokart (W): 1100 mm
+Simulasi tanpa symmetry
+Domain dan aturan penempatan mengikuti standar Ahmed Body (8L panjang, 2L lebar, 2L tinggi; nose 2L dari inlet).
+Catatan: Pada input angka di STAR-CCM+, gunakan satuan yang konsisten (mm untuk geometri) dan pastikan satuan kecepatan (m/s) benar. Jika STAR-CCM+ meminta pemisah desimal, gunakan titik (.) sesuai format software.
+3. Perhitungan Dimensi Domain dan Posisi Gokart
+Menggunakan L = 1762,25 mm. Standar domain Ahmed Body yang digunakan: panjang 8L, lebar 2L, tinggi 2L, serta posisi ujung depan model (nose) 2L dari inlet.
+Rekomendasi sistem koordinat (disarankan untuk konsistensi):
++X: arah aliran (inlet ke outlet)
++Y: arah vertikal (ke atas)
++Z: arah lateral (kiri-kanan)
+3.1 Definisi Domain sebagai Balok (Block) dengan Koordinat Min-Max
+Agar penempatan memenuhi ônose 2L dari inletö dan gokart berada di tengah lebar domain, gunakan pendekatan berikut:
+- Posisikan nose gokart di x = 0 mm
+- Posisikan centerline gokart di z = 0 mm
+- Posisikan ground di y = 0 mm (lantai)
+Dengan demikian, batas domain (dalam mm) dapat ditetapkan:
+x_min = -2L = -3524,5 (bidang inlet)
+x_max = +6L = +10573,5 (bidang outlet)
+y_min = 0 (ground)
+y_max = +2L = +3524,5 (top)
+z_min = -L = -1762,25 (side kiri)
+z_max = +L = +1762,25 (side kanan)
+Catatan: Dengan lebar domain 2L = 3524,5 mm dan lebar gokart 1100 mm, jarak ke dinding kiri dan kanan masing-masing 1212,25 mm ketika gokart dipusatkan di z = 0.
+4. Persiapan Geometri CAD (Sebelum Meshing)
+Sebelum melakukan meshing, pastikan geometri memenuhi syarat berikut:
+Geometri watertight/tertutup (tidak ada lubang atau open edges).
+Satuan geometri benar (mm) dan skala sesuai (cek L dan W).
+Normal permukaan konsisten (tidak terbalik).
+Komponen kecil yang tidak signifikan (misal baut sangat kecil) dipertimbangkan untuk disederhanakan agar mesh stabil.
+Tentukan apakah roda akan dimodelkan statis atau dengan rotasi (konsisten untuk seluruh dataset).
+4.1 Opsi Penanganan CAD Rumit
+Jika CAD banyak celah/fitur kecil, gunakan salah satu strategi berikut:
+Surface Repair: menutup gap dan memperbaiki surface secara manual.
+Surface Wrapper: menghasilkan ôkulitö (surface) yang rapat untuk meshing eksternal yang lebih robust pada banyak variasi desain.
+5. Langkah-Langkah Setup Simulasi di STAR-CCM+
+5.1 Membuat Simulation Baru dan Import Geometry
+Buka STAR-CCM+ lalu pilih File -> New Simulation.
+Simpan file proyek (misal: Gokart_Baseline_40ms.sim).
+Import geometri: File -> Import -> CAD (STEP/IGES/Parasolid).
+Pastikan Units saat import adalah mm.
+Cek ukuran dengan tool Measure: panjang sekitar 1762 mm dan lebar sekitar 1100 mm.
+5.2 Menyetel Orientasi dan Posisi Gokart
+Tentukan arah aliran (+X) sehingga inlet berada di sisi depan gokart.
+Transform/Translate geometri gokart sehingga: nose berada di x = 0 mm, centerline di z = 0 mm, dan ground di y = 0 mm (sesuai definisi kontak/clearance).
+Verifikasi jarak clearance kiri dan kanan akan otomatis sama saat domain dibuat simetris terhadap z = 0.
+5.3 Membuat Domain (Wind Tunnel) Ukuran 8L x 2L x 2L
+Buat ôBlockö domain (bisa melalui 3D-CAD) dengan ukuran: X = 14098,0 mm; Y = 3524,5 mm; Z = 3524,5 mm.
+Set koordinat batas block sesuai min-max: x_min = -3524,5; x_max = 10573,5; y_min = 0; y_max = 3524,5; z_min = -1762,25; z_max = 1762,25.
+Buat volume fluida dengan metode Boolean Subtract (Block - Gokart). Jika CAD rumit, pertimbangkan Surface Wrapper lalu lakukan external aero meshing dari wrapper.
+5.4 Membuat Region dan Boundary (Penamaan Wajib Rapi)
+Assign volume fluida menjadi 1 region (misal: Region_Fluid).
+Rename boundary agar konsisten: Inlet, Outlet, Side_Left, Side_Right, Top, Ground, dan Gokart_Wall.
+Pastikan semua permukaan gokart masuk ke boundary Gokart_Wall (atau dikelompokkan sesuai kebutuhan seperti Wheel_Wall jika dibedakan).
+5.5 Membuat Physics Continuum (Steady RANS ôStandar Ahmedö)
+Buat Physics Continuum dan aktifkan model berikut (baseline eksternal aero):
+Three-Dimensional
+Steady
+Segregated Flow
+Constant Density (incompressible)
+Turbulent -> RANS
+k-epsilon (Standard)
+Wall treatment: All y+ / wall function (High y+).
+Properti fluida (air) yang umum digunakan (dapat disesuaikan bila kampus/lab menetapkan standar):
+Density, rho: sekitar 1,2 kg/m^3
+Dynamic viscosity, mu: sekitar 1,81e-5 Pa.s
+Temperature (opsional): 293 K
+5.6 Boundary Conditions (Tanpa Symmetry)
+Terapkan kondisi batas berikut:
+Inlet (Velocity Inlet)
+Kecepatan: 40 m/s arah +X (baseline mengikuti standar Ahmed).
+Turbulence: intensity 1% (konsisten) dan turbulent viscosity ratio 10 (umum dipakai pada setup Ahmed).
+Outlet (Pressure Outlet)
+Gauge pressure: 0 Pa.
+Backflow turbulence: samakan dengan inlet untuk stabilitas.
+Ground (Wall)
+No-slip wall.
+Moving wall: 40 m/s arah +X (moving ground untuk kendaraan; disarankan).
+Top, Side_Left, Side_Right (Wall)
+Set sebagai Slip wall / shear-free untuk meminimalkan pengaruh dinding (karena domain sudah besar).
+Gokart_Wall (Wall)
+No-slip wall.
+Roughness default (smooth) kecuali ada kebutuhan khusus.
+Opsional (jika ingin lebih realistis dan konsisten untuk seluruh run):
+Aktifkan rotasi roda menggunakan Rotating Wall, dengan omega = V/R (rad/s) dan arah rotasi sesuai gerak maju.
+5.7 Meshing (Meniru Skala ôStandar Ahmedö, Disesuaikan ke L Gokart)
+Gunakan Automated Mesh dengan kombinasi Surface Remesher + Polyhedral Mesher + Prism Layer Mesher. Nilai berikut adalah titik awal yang disarankan agar rasio ukuran mesh terhadap L mirip dengan studi Ahmed, kemudian divalidasi melalui y+ dan stabilitas Cd/Cl.
+5.8 Wake Refinement (Volumetric Control Box)
+Buat volumetric control (wake box) di belakang gokart untuk menangkap struktur wake dan prediksi drag lebih stabil.
+Dengan asumsi nose di x = 0 dan tail di x = L = 1762,25 mm, rekomendasi wake box:
+Arah X: dari x_start = tail (1762,25) sampai x_end = tail + 3L (7049,0)
+Arah Y: y_min = 0 sampai y_max = 1L (1762,25)
+Arah Z: z_min = -0,75L (-1321,7) sampai z_max = +0,75L (+1321,7)
+Target ukuran sel di wake box: sekitar 60 mm (lebih halus dari global).
+Opsional (near-body box) untuk meningkatkan resolusi dekat model:
+X: dari x = -0,5L (-881,1) sampai x = tail + 0,5L (2643,4)
+Y: 0 sampai 1L (1762,25)
+Z: ▒0,75L (▒1321,7)
+Target size: sekitar 35 mm
+5.9 Generate Mesh dan Pemeriksaan Kualitas
+Generate surface mesh lalu volume mesh.
+Periksa jumlah cell (catat untuk laporan) dan pastikan tidak ada ôbad cellsö ekstrem (skewness/quality buruk).
+Pastikan prism layer terbentuk rapi dan menempel pada Gokart_Wall dan Ground.
+Jika ada kegagalan prism layer (terputus/berantakan), perbaiki CAD, kurangi surface size terlalu halus, atau gunakan surface wrapper.
+5.10 Solver, Inisialisasi, dan Kriteria Konvergensi
+Inisialisasi solusi: velocity awal 40 m/s arah +X, pressure 0 Pa (gauge).
+Jalankan iterasi steady hingga residual turun dan stabil (misal target 1e-4 atau lebih ketat).
+Buat monitor Cd dan Cl, pastikan nilainya konvergen (perubahan kecil dan stabil).
+Jika Cd/Cl tidak stabil, cek mesh wake, ukuran domain, dan setelan under-relaxation/solver (bila diperlukan).
+5.11 Definisi Cd, Cl, dan Konsistensi Reference Values
+Agar hasil bisa dibandingkan antar variasi desain, definisikan reference values secara konsisten untuk seluruh studi: rho_ref, V_ref, dan A_ref. Disarankan membuat parameter global A_ref (projected area ke arah aliran +X).
+Buat Report -> Projected Area pada permukaan gokart (arah normal +X) untuk memperoleh A_ref.
+Buat Force Coefficient Report untuk drag dan lift menggunakan rho_ref (misal 1,2 kg/m^3), V_ref (40 m/s), dan A_ref.
+Simpan nilai A_ref dan konfigurasi report agar sama untuk semua run.
+5.12 Post-Processing Minimum (Output Wajib untuk Laporan)
+Rekomendasi output yang dicatat setiap run baseline dan variasi:
+Cd, Cl, (opsional) Cm_pitch pada kondisi konvergen.
+Kontur y+ pada Gokart_Wall dan Ground (min/avg/max) untuk verifikasi wall function.
+Kontur pressure coefficient (Cp) pada permukaan gokart.
+Kontur velocity magnitude dan streamlines pada beberapa plane: plane tengah z = 0 dan plane wake.
+Statistik mesh: jumlah cell total, base size, dan setting refinement yang digunakan.
+6. Checklist Cepat Sebelum Menjalankan Simulasi
+Geometri watertight dan skala benar (L dan W sesuai).
+Nose di x = 0; centerline di z = 0; ground di y = 0.
+Domain 8L x 2L x 2L dengan x_min = -2L dan x_max = +6L.
+Boundary rename benar: Inlet, Outlet, Side_Left, Side_Right, Top, Ground, Gokart_Wall.
+BC: inlet 40 m/s, outlet 0 Pa, moving ground 40 m/s, side/top slip wall, gokart no-slip.
+Mesh: polyhedral + prism; wake refinement aktif; y+ target 30-100.
+Monitor Cd/Cl aktif dan disimpan; kriteria konvergensi ditetapkan.
